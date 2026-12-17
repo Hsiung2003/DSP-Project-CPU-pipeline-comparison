@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if command -v vcs >/dev/null; then
+    vcs -full64 +v2k -f 01_rtl.f -top RISCV_tb -o simv
+    ./simv "$@" > vcs_sim.log || { cat vcs_sim.log; exit 1; }
+elif command -v iverilog >/dev/null; then
+    iverilog -g2012 -s RISCV_tb -o simv.vvp -f 01_rtl.f
+    vvp simv.vvp "$@" > vcs_sim.log || { cat vcs_sim.log; exit 1; }
+else
+    echo 'VCS or Icarus Verilog required' >&2
+    exit 127
+fi
+cat vcs_sim.log
+grep -q 'PASS' vcs_sim.log
